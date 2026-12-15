@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6D2420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Catchow Pocket">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Catchow Pocket</title>
+<meta name="description" content="A phone and tablet sales logger for a small merch shop's event booth. You load a stock file, tap items to build each sale, set what was paid and how it splits between two partners, and export the day's sales as a file for the main inventory app. Warm cream and maroon, big tappable picture tiles, a bottom sale tray.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6EEE8,#1E1412);--card:light-dark(#FFFBF7,#2A1D1A);--card2:light-dark(#F3E7DF,#34241F);--ink:light-dark(#3A1E17,#F6E7DE);--muted:light-dark(#8E766A,#BFA597);--line:light-dark(#EADBD1,#44302A);--red:#AF151E;--maroon:light-dark(#6D2420,#C9655B);--orange:#E49F52;--teal:light-dark(#2F6662,#7CC3BC);--tealbg:light-dark(#DDEBE8,#1F3A37)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700;background:var(--card2)}
+button.pri{background:var(--red);color:#fff} button.ghost{background:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+input,select{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px}
+small{color:var(--muted)} .hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap">
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--maroon);color:#fff;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
+header .row{display:flex;align-items:center;gap:10px}
+header h1{font-size:22px;margin:0;font-weight:900;letter-spacing:-.01em}
+header small{color:#F3D9CF}
+nav{display:flex;gap:4px;margin-top:10px}
+nav button{flex:1;background:transparent;color:#F3D9CF;border-radius:12px 12px 0 0;min-height:42px}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{max-width:1000px;margin:0 auto;padding:14px 14px 0}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:18px}
+</style>
+<header>
+  <div class="row"><h1>Catchow Pocket</h1><span style="flex:1"></span><small id="hStock">No stock loaded</small></div>
+  <nav><button data-v="sell" class="on">Sell</button><button data-v="sales">Sales <span id="nSales"></span></button><button data-v="send">Send to laptop</button></nav>
+</header>
+
+<main>
+<style>
+.setup{text-align:center;padding:28px 18px}
+.setup .big{font-size:24px;font-weight:900;margin:6px 0}
+.drop{display:block;border:2px dashed var(--orange);border-radius:18px;padding:22px;margin:14px 0;background:#FFF3E2;color:#7A4A14;font-weight:800;cursor:pointer}
+@media (prefers-color-scheme:dark){.drop{background:#3a2a17;color:#F7D9A6}}
+.steps{text-align:left;max-width:460px;margin:0 auto;color:var(--muted);font-size:15px}
+</style>
+<section id="vSetup" class="card setup hide">
+  <div class="big">Load your stock</div>
+  <div class="steps">
+    <p>1. On the laptop, in <b>Catchow HQ → Log sales</b>, press <b>Stock file for phones</b>.</p>
+    <p>2. Send that file to this phone or iPad (Messenger, Drive, AirDrop…).</p>
+    <p>3. Tap below and pick it. After that, Catchow Pocket works without internet, even if you close it.</p>
+  </div>
+  <label class="drop"><input type="file" id="fStock" accept=".json,application/json" class="hide">Pick the stock file</label>
+  <small id="setupMsg"></small>
+</section>
+
+<style>
+.ev{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.ev label{font-size:13px;color:var(--muted);font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px;background:#F7D9A6;border-radius:14px;margin:10px 0 6px;scrollbar-width:none}
+.chips button{flex:none;min-height:38px;background:transparent;color:#7A4A14;padding:0 14px}
+.chips button.on{background:var(--orange);color:#3B1E12}
+.subs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.subs button{min-height:34px;font-size:13px;background:#FFF3E2;border:1.5px solid #F2C98F;color:#7A4A14}
+.subs button.on{background:#7A4A14;color:#fff;border-color:#7A4A14}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.it{position:relative;background:var(--card);border-radius:16px;padding:6px;text-align:left;min-height:0;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.it .im{aspect-ratio:1;border-radius:12px;background:var(--card2);overflow:hidden;display:grid;place-items:center;font-weight:900;color:var(--muted)}
+.it .im img{width:100%;height:100%;object-fit:contain}
+.it b{font-size:13px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.it small{font-size:11.5px}
+.it .n{position:absolute;top:4px;right:4px;background:var(--red);color:#fff;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-size:14px;font-weight:900}
+.it.out{opacity:.45}
+.tag{display:inline-block;border-radius:6px;padding:0 5px;font-size:10.5px;font-weight:800}
+.t-jana{background:#DDEBE8;color:#2F6662}.t-demi{background:#F7DAD6;color:#AF151E}.t-both{background:#FBE6CF;color:#8A4E14}.t-x{background:#EEE5DE;color:#8E766A}
+</style>
+<section id="vSell" class="hide">
+  <div class="ev">
+    <div><label for="evName">Event</label><input id="evName" placeholder="e.g. Komiket Dec 2026"></div>
+    <div><label for="evType">Type</label><select id="evType"><option>Sold - Event</option><option>Sold - Direct</option></select></div>
+  </div>
+  <input type="search" id="q" placeholder="Search name, code or nickname…">
+  <div class="chips" id="chips"></div>
+  <div class="subs" id="subs"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.list .s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .s:last-child{border-bottom:0}
+.list .s .r{text-align:right}
+.list .s .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.list .s .acts button{min-height:36px;font-size:13px;padding:0 12px}
+.pill{display:inline-block;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:800}
+.p-ut{background:#FFF3E2;color:#8A4E14;border:1px solid var(--orange)} .p-sent{background:var(--tealbg);color:var(--teal)}
+.tally{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 12px;font-size:14px}
+.tally b{font-size:14px} .tally .h{color:var(--muted);font-size:12px;font-weight:700}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<section id="vSales" class="hide">
+  <div class="card"><h2>Tally</h2><div class="tally" id="tally"></div></div>
+  <div class="card"><h2>Sales on this device</h2><div class="list" id="salesList"></div></div>
+</section>
+
+<style>
+.big2{font-size:34px;font-weight:900;margin:4px 0}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+textarea{width:100%;min-height:120px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);padding:10px;font:12px/1.4 ui-monospace,monospace;color:var(--ink)}
+</style>
+<section id="vSend" class="hide">
+  <div class="card">
+    <h2>Send to laptop</h2>
+    <div id="sendSum"></div>
+    <div class="ev" style="margin-top:12px"><div><label for="devName">This device</label><input id="devName" placeholder="e.g. Demi's phone"></div><div></div></div>
+    <div class="btnrow"><button class="pri" id="bShare">Share sales file</button><button id="bDownload">Save sales file</button><button id="bCopy">Copy sales</button></div>
+    <p><small id="sendMsg"><b>Share</b> sends the file straight to Messenger, Drive or AirDrop. Then on the laptop: <b>Catchow HQ → Log sales → From phones</b>, drop the file (or paste). Sales already added before are skipped, so sending twice is safe.</small></p>
+    <details><summary><small>Show the sales text</small></summary><textarea id="sendText" readonly></textarea></details>
+  </div>
+  <div class="card">
+    <h2>Stock</h2>
+    <p id="stockInfo" style="margin:0 0 10px"></p>
+    <div class="btnrow"><label class="drop" style="margin:0;padding:12px 16px;flex:1;text-align:center"><input type="file" id="fStock2" accept=".json,application/json" class="hide">Load a newer stock file</label></div>
+    <div class="btnrow"><button id="bClearSent">Clear sales already sent</button></div>
+  </div>
+</section>
+</main>
+
+<style>
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);box-shadow:0 -6px 30px rgba(58,30,23,.18);border-radius:22px 22px 0 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.tray .bar{display:flex;align-items:center;gap:10px}
+.tray .bar .sum{flex:1;font-weight:800}
+.tray .rows .r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tray .rows img,.tray .rows .ph{width:44px;height:44px;border-radius:10px;object-fit:contain;background:var(--card2)}
+.qty{display:flex;align-items:center;gap:4px} .qty button{min-height:36px;min-width:36px;padding:0;border-radius:10px}
+.pr{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:13px;color:var(--muted)} .pr input{width:80px;min-height:34px;padding:4px 8px;font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.two label,.lbl{font-size:13px;color:var(--muted);font-weight:700}
+.seg{display:inline-flex;background:var(--card2);border-radius:12px;padding:3px;gap:2px}
+.seg button{min-height:38px;background:transparent;padding:0 14px;color:var(--muted)} .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.bund{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bund button{min-height:36px;font-size:13px}
+.utang{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--line)} .utang.on{border:1.5px solid var(--orange);background:#FFF3E2;color:#3A1E17}
+.utang input{width:22px;min-height:22px}
+.warn{color:var(--red);font-weight:700;font-size:13px}
+.sel{width:22px;min-height:22px}
+</style>
+<div class="tray hide" id="tray"></div>
+<div class="tray hide" id="toast" style="text-align:center;font-weight:800;bottom:auto;top:0;border-radius:0 0 18px 18px;background:var(--ink);color:var(--bg);z-index:20"></div>
+
+<script>
+{
+const K = {stock:'cp-stock-v1', sales:'cp-sales-v1', prefs:'cp-prefs-v1'};
+const ld = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
+const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ toast('Could not save on this device: '+e.message); return false; } };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso = v => '₱' + (Math.round((+v||0)*100)/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const r2 = v => Math.round((+v||0)*100)/100;
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const $ = s => document.querySelector(s);
+const OWN = {jana:['Jana','t-jana'], demi:['Demi','t-demi'], both:['Both','t-both'], geop:['GEOP','t-x'], yakal:['Yakal','t-x']};
+
+let STOCK = ld(K.stock, null), SALES = ld(K.sales, []), PREFS = ld(K.prefs, {event:'', type:'Sold - Event', device:''});
+let view = 'sell', group = 'All', sub = '', q = '';
+let CART = null; const newCart = () => ({items:{}, prices:{}, bundle:{}, sel:{}, paid:null, paidTyped:false, jana:0, demi:0, edited:false, to:'demi', buyer:'', utang:false, editing:null});
+CART = newCart();
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.remove('hide'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.add('hide'), 2600); }
+function prod(c){ return STOCK && STOCK.products.find(p=>p.code===c); }
+function soldLocal(code){ return SALES.filter(s=>s.stockFrom===STOCK.made).reduce((a,s)=>a+s.items.filter(i=>i.code===code).reduce((b,i)=>b+i.qty,0),0); }
+function left(p){ return p.stock==null ? null : p.stock - soldLocal(p.code) - (CART.items[p.code]||0) + (CART.editing ? (SALES.find(s=>s.id===CART.editing)?.items.filter(i=>i.code===p.code).reduce((a,i)=>a+i.qty,0)||0) : 0); }
+
+/* ---------- views */
+function show(v){ view=v; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  $('#vSetup').classList.toggle('hide', !!STOCK); ['sell','sales','send'].forEach(x=>$('#v'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hide', !STOCK || x!==v));
+  if(!STOCK) return; if(v==='sell') drawSell(); if(v==='sales') drawSales(); if(v==='send') drawSend(); drawTray(); }
+function head(){ $('#hStock').textContent = STOCK ? `Stock from ${new Date(STOCK.made).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}` : 'No stock loaded';
+  const n = SALES.filter(s=>!s.sent).length; $('#nSales').textContent = SALES.length ? `(${SALES.length})` : ''; }
+
+/* ---------- stock file */
+async function loadStock(file){
+  try{
+    const data = JSON.parse(await file.text());
+    if(data.kind!=='catchow-stock' || !Array.isArray(data.products)) throw new Error("That isn't a Catchow stock file.");
+    if(!sv(K.stock, data)) return;
+    STOCK = data; toast(`Loaded ${data.products.length} designs`); head(); show('sell');
+  }catch(e){ $('#setupMsg').textContent = e.message; toast(e.message); }
+}
+$('#fStock').addEventListener('change', e=>e.target.files[0] && loadStock(e.target.files[0]));
+$('#fStock2').addEventListener('change', e=>e.target.files[0] && loadStock(e.target.files[0]));
+
+/* ---------- sell */
+function subLabel(c){ return c.replace(/^(Pin|Sticker|Print|Acrylic)\s*/i,'').replace(/\s*round$/i,'').replace(/^(\d[\d.]*)in$/,'$1 in').replace(/^./,x=>x.toUpperCase()); }
+function drawSell(){
+  $('#evName').value = PREFS.event||''; $('#evType').value = PREFS.type||'Sold - Event';
+  const groups = ['All', ...new Set(STOCK.products.map(p=>p.group))];
+  $('#chips').innerHTML = groups.map(g=>`<button class="${g===group?'on':''}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+  const cats = group==='All' ? [] : [...new Set(STOCK.products.filter(p=>p.group===group).map(p=>p.cat))];
+  $('#subs').innerHTML = cats.length>1 ? [['','All'],...cats.map(c=>[c,subLabel(c)])].map(([c,l])=>`<button class="${c===sub?'on':''}" data-s="${esc(c)}">${esc(l)}</button>`).join('') : '';
+  drawGrid();
+}
+function hay(p){ return (p.name+' '+p.code+' '+(p.kw||'')).toLowerCase(); }
+function drawGrid(){
+  const qq=q.trim().toLowerCase();
+  const L = STOCK.products.filter(p=>(group==='All'||p.group===group) && (!sub||p.cat===sub) && (!qq||hay(p).includes(qq)));
+  $('#grid').innerHTML = L.slice(0,400).map(p=>{ const n=CART.items[p.code]||0, lf=left(p), o=OWN[p.owner];
+    return `<button class="it ${lf!=null&&lf<=0&&!n?'out':''}" data-c="${esc(p.code)}">${n?`<span class="n">${n}</span>`:''}<span class="im">${p.img?`<img src="${p.img}" alt="">`:esc(p.name.slice(0,2).toUpperCase())}</span><b>${esc(p.name)}</b><small>${o?`<span class="tag ${o[1]}">${o[0]}</span> `:''}₱${p.price??'—'} · ${lf==null?'?':lf} left</small></button>`; }).join('') || '<p><small>No designs match.</small></p>';
+}
+$('#chips').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; group=b.dataset.g; sub=''; drawSell(); });
+$('#subs').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; sub=b.dataset.s; drawSell(); });
+$('#q').addEventListener('input', e=>{ q=e.target.value; drawGrid(); });
+$('#grid').addEventListener('click', e=>{ const b=e.target.closest('.it'); if(!b) return; add(b.dataset.c, 1); });
+$('#evName').addEventListener('input', e=>{ PREFS.event=e.target.value; sv(K.prefs, PREFS); });
+$('#evType').addEventListener('change', e=>{ PREFS.type=e.target.value; sv(K.prefs, PREFS); });
+
+/* ---------- cart */
+function add(code, d){ const n=(CART.items[code]||0)+d; if(n<=0){ delete CART.items[code]; delete CART.prices[code]; delete CART.bundle[code]; delete CART.sel[code]; } else CART.items[code]=n; if(!CART.paidTyped) CART.paid=null; drawGrid(); drawTray(true); }
+function lines(){ return Object.entries(CART.items).map(([c,q])=>({p:prod(c), q})).filter(x=>x.p).map(x=>({...x, price: (x.p.code in CART.prices) ? +CART.prices[x.p.code]||0 : (+x.p.price||0)})); }
+function suggest(paid){
+  let J=0, D=0, n=0; const L=lines();
+  L.forEach(({p,q,price})=>{ const v=price*q; n+=v; if(p.owner==='jana') J+=v; else if(p.owner==='both'){ J+=v/2; D+=v/2; } else D+=v; });
+  if(!n){ L.forEach(({p,q})=>{ if(p.owner==='jana') J+=q; else if(p.owner==='both'){J+=q/2;D+=q/2;} else D+=q; }); n=J+D; }
+  const j = n ? Math.round(paid*J/n*100)/100 : 0;
+  return {list: r2(L.reduce((a,{q,price})=>a+price*q,0)), jana:j, demi:r2(paid-j)};
+}
+let trayOpen = false;
+function drawTray(keepOpen){
+  const L = lines(), el=$('#tray');
+  if(!STOCK || view!=='sell' || !L.length){ el.classList.add('hide'); if(!L.length) trayOpen=false; return; }
+  el.classList.remove('hide');
+  const list = suggest(0).list;
+  if(CART.paid==null || !CART.paidTyped) CART.paid = list;
+  if(!CART.edited){ const s=suggest(+CART.paid||0); CART.jana=s.jana; CART.demi=s.demi; }
+  const pcs = L.reduce((a,x)=>a+x.q,0);
+  const bar = `<div class="bar"><span class="sum">${pcs} item${pcs>1?'s':''} · ${peso(CART.paid)}${CART.editing?' <small>(editing)</small>':''}</span><button class="ghost" data-a="clear">Clear</button><button class="pri" data-a="toggle">${trayOpen?'Hide':'Checkout'}</button></div>`;
+  if(!trayOpen){ el.innerHTML = bar; return; }
+  const sel = L.filter(x=>CART.sel[x.p.code]), selPcs = sel.reduce((a,x)=>a+x.q,0);
+  const bundles = STOCK.bundles||[];
+  const bad = Math.abs((+CART.jana||0)+(+CART.demi||0)-(+CART.paid||0))>0.01;
+  el.innerHTML = bar + `<div class="rows">${L.map(({p,q,price})=>{ const o=OWN[p.owner]; return `<div class="r"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="sel" data-sel="${esc(p.code)}" ${CART.sel[p.code]?'checked':''} aria-label="Bundle ${esc(p.name)}">${p.img?`<img src="${p.img}" alt="">`:'<span class="ph"></span>'}</span>
+      <div><b style="font-size:14px">${esc(p.name)}</b> ${o?`<span class="tag ${o[1]}">${o[0]}</span>`:''}${CART.bundle[p.code]?` <span class="tag t-both">${esc(CART.bundle[p.code])}</span>`:''}
+        <div class="pr">₱<input type="number" inputmode="decimal" data-price="${esc(p.code)}" value="${r2(price)}"> each</div></div>
+      <div class="qty"><button data-q="${esc(p.code)}" data-d="-1">−</button><b style="min-width:22px;text-align:center">${q}</b><button data-q="${esc(p.code)}" data-d="1">+</button></div></div>`; }).join('')}</div>
+    ${sel.length?`<div class="bund"><small style="width:100%">${selPcs} pcs ticked: which bundle?</small>${bundles.map(b=>`<button class="${selPcs%b.n?'':'pri'}" data-b="${b.n}|${b.price}|${esc(b.label)}">${esc(b.label)}</button>`).join('')}<button data-b="none">No bundle</button></div>`:`<small>Bundle? Tick the items that went together.</small>`}
+    <div class="two" style="margin-top:10px"><div><label>They paid (₱)</label><input type="number" inputmode="decimal" id="tPaid" value="${CART.paid}"></div><div style="align-self:end"><small>${list?`List ₱${list.toLocaleString()}${+CART.paid!==list?` · <b>${+CART.paid<list?'discount ₱'+r2(list-CART.paid):'extra ₱'+r2(CART.paid-list)}</b>`:''}`:''}</small></div></div>
+    <div class="two" style="margin-top:8px"><div><label>Jana's share</label><input type="number" inputmode="decimal" id="tJ" value="${CART.jana}"></div><div><label>Demi's share</label><input type="number" inputmode="decimal" id="tD" value="${CART.demi}"></div></div>
+    ${bad?`<p class="warn">Jana + Demi must add up to what they paid.</p>`:''}
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><span class="lbl">Money went to</span><span class="seg"><button class="${CART.to==='demi'?'on':''}" data-to="demi">Demi</button><button class="${CART.to==='jana'?'on':''}" data-to="jana">Jana</button></span>${CART.edited?`<button class="ghost" data-a="resplit" style="font-size:13px">Back to suggested split</button>`:''}</div>
+    <div style="margin-top:10px"><label class="lbl" for="tBuyer">Buyer / note</label><input id="tBuyer" value="${esc(CART.buyer)}" placeholder="e.g. albert, bundle"></div>
+    <label class="utang ${CART.utang?'on':''}"><input type="checkbox" id="tUt" ${CART.utang?'checked':''}><span><b>Utang: not paid yet</b><br><small>Items come off stock now; mark it paid later.</small></span></label>
+    <div class="btnrow" style="justify-content:flex-end">${CART.editing?'<button data-a="cancel">Cancel edit</button>':''}<button class="pri" data-a="save" style="flex:1;max-width:260px">${CART.editing?'Update sale':CART.utang?'Save as utang':'Save sale'}</button></div>`;
+}
+$('#tray').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.a==='toggle'){ trayOpen=!trayOpen; drawTray(); }
+  else if(b.dataset.a==='clear'){ CART=newCart(); trayOpen=false; drawGrid(); drawTray(); }
+  else if(b.dataset.a==='cancel'){ CART=newCart(); trayOpen=false; drawGrid(); drawTray(); }
+  else if(b.dataset.a==='resplit'){ CART.edited=false; drawTray(); }
+  else if(b.dataset.a==='save') save();
+  else if(b.dataset.q){ add(b.dataset.q, +b.dataset.d); }
+  else if(b.dataset.to){ CART.to=b.dataset.to; drawTray(); }
+  else if(b.dataset.b){ const codes=Object.keys(CART.sel).filter(c=>CART.items[c]);
+    if(b.dataset.b==='none') codes.forEach(c=>{ delete CART.bundle[c]; delete CART.prices[c]; });
+    else { const [n,price,label]=b.dataset.b.split('|'); const pcs=codes.reduce((a,c)=>a+CART.items[c],0); codes.forEach(c=>{ CART.prices[c]=(+price)/(+n); CART.bundle[c]=label; }); if(pcs%(+n)) toast(`${pcs} pcs isn't a whole "${label}". Check the prices.`); }
+    CART.sel={}; if(!CART.paidTyped) CART.paid=null; drawTray(); }
+});
+$('#tray').addEventListener('change', e=>{
+  const t=e.target;
+  if(t.dataset.sel){ if(t.checked) CART.sel[t.dataset.sel]=true; else delete CART.sel[t.dataset.sel]; drawTray(); }
+  else if(t.dataset.price){ CART.prices[t.dataset.price]=+t.value||0; delete CART.bundle[t.dataset.price]; if(!CART.paidTyped) CART.paid=null; drawTray(); }
+  else if(t.id==='tUt'){ CART.utang=t.checked; drawTray(); }
+});
+$('#tray').addEventListener('input', e=>{
+  const t=e.target;
+  if(t.id==='tPaid'){ CART.paid=+t.value||0; CART.paidTyped=true; if(!CART.edited){ const s=suggest(CART.paid); CART.jana=s.jana; CART.demi=s.demi; } else CART.demi=r2(CART.paid-(+CART.jana||0)); $('#tJ').value=CART.jana; $('#tD').value=CART.demi; }
+  else if(t.id==='tJ'){ CART.edited=true; CART.jana=+t.value||0; CART.demi=r2((+CART.paid||0)-CART.jana); $('#tD').value=CART.demi; }
+  else if(t.id==='tD'){ CART.edited=true; CART.demi=+t.value||0; CART.jana=r2((+CART.paid||0)-CART.demi); $('#tJ').value=CART.jana; }
+  else if(t.id==='tBuyer'){ CART.buyer=t.value; }
+});
+function save(){
+  const L=lines(); if(!L.length) return;
+  if(Math.abs((+CART.jana||0)+(+CART.demi||0)-(+CART.paid||0))>0.01) return toast("Jana + Demi must add up to what they paid");
+  const old = CART.editing ? SALES.find(s=>s.id===CART.editing) : null;
+  const sale = {id: old ? old.id : (Date.now().toString(36)+Math.random().toString(36).slice(2,6)), date: old ? old.date : today(), at: old ? old.at : new Date().toISOString(),
+    type: PREFS.type||'Sold - Event', event:(PREFS.event||'').trim(), buyer:(CART.buyer||'').trim(),
+    items: L.map(({p,q,price})=>({code:p.code, name:p.name, qty:q, price:r2(price), bundle:CART.bundle[p.code]||null})),
+    paid:r2(CART.paid), jana:r2(CART.jana), demi:r2(CART.demi), to:CART.to, utang:!!CART.utang, stockFrom: STOCK.made, sent:false, paidLater: old?.paidLater||null};
+  if(old){ if(old.sent){ sale.edited=true; } SALES = SALES.map(s=>s.id===old.id?sale:s); } else SALES.unshift(sale);
+  if(!sv(K.sales, SALES)) return;
+  toast(old?'Sale updated':`Saved · ${peso(sale.paid)}${sale.utang?' (utang)':''}`);
+  CART=newCart(); trayOpen=false; head(); drawGrid(); drawTray();
+}
+
+/* ---------- sales list */
+function drawSales(){
+  const byEv = new Map();
+  SALES.forEach(s=>{ const k=s.event||s.type; const t=byEv.get(k)||{n:0,paid:0,jana:0,demi:0,ut:0}; t.n++; if(s.utang&&!s.paidLater) t.ut+=s.paid; else { t.paid+=s.paid; t.jana+=s.jana; t.demi+=s.demi; } byEv.set(k,t); });
+  $('#tally').innerHTML = byEv.size ? `<span class="h">Event</span><span class="h num">Sales</span><span class="h num">Jana</span><span class="h num">Demi</span>` + [...byEv].map(([k,t])=>`<b>${esc(k)}${t.ut?`<br><small>${peso(t.ut)} utang</small>`:''}</b><span class="num">${t.n}<br><small>${peso(t.paid)}</small></span><span class="num">${peso(t.jana)}</span><span class="num">${peso(t.demi)}</span>`).join('') : '<small>No sales yet.</small>';
+  $('#salesList').innerHTML = SALES.map(s=>`<div class="s"><div><b>${esc(s.buyer||'—')}</b> <small>${esc(s.event||s.type)} · ${esc(new Date(s.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</small><br><small>${s.items.map(i=>esc(i.name)+(i.qty>1?' ×'+i.qty:'')).join(', ')}</small></div>
+    <div class="r"><b>${peso(s.paid)}</b><br><small>J ${peso(s.jana)} · D ${peso(s.demi)}</small></div>
+    <div class="acts">${s.utang?(s.paidLater?`<span class="pill p-sent">utang paid ${esc(s.paidLater)}</span>`:`<span class="pill p-ut">utang</span><button data-paid="${s.id}">Paid ✓</button>`):''}${s.sent?'<span class="pill p-sent">sent</span>':''}<button data-edit="${s.id}">Edit</button><button data-del="${s.id}">Delete</button></div></div>`).join('') || '<small>Sales you save show up here.</small>';
+}
+$('#salesList').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.del){ const s=SALES.find(x=>x.id===b.dataset.del); if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to delete'; return; }
+    SALES=SALES.filter(x=>x.id!==s.id); sv(K.sales,SALES); if(s.sent) toast('Deleted here. It was already sent, so delete it on the laptop too.'); head(); drawSales(); }
+  if(b.dataset.paid){ const s=SALES.find(x=>x.id===b.dataset.paid); s.paidLater=today(); s.sent=false; sv(K.sales,SALES); toast('Marked paid. Send to the laptop again.'); drawSales(); }
+  if(b.dataset.edit){ const s=SALES.find(x=>x.id===b.dataset.edit); CART=newCart(); CART.editing=s.id;
+    s.items.forEach(i=>{ CART.items[i.code]=(CART.items[i.code]||0)+i.qty; const p=prod(i.code); if(i.bundle||!p||Math.abs(i.price-(+p.price||0))>0.001) CART.prices[i.code]=i.price; if(i.bundle) CART.bundle[i.code]=i.bundle; });
+    Object.assign(CART,{paid:s.paid,paidTyped:true,jana:s.jana,demi:s.demi,edited:true,to:s.to,buyer:s.buyer,utang:s.utang});
+    PREFS.event=s.event; PREFS.type=s.type; trayOpen=true; show('sell'); }
+});
+
+/* ---------- send */
+function payload(){ return {kind:'catchow-pocket-sales', version:1, device:(PREFS.device||'').trim()||'phone', made:new Date().toISOString(), sales:SALES}; }
+function drawSend(){
+  $('#devName').value = PREFS.device||'';
+  const un = SALES.filter(s=>!s.sent), tot = un.reduce((a,s)=>a+(s.utang&&!s.paidLater?0:s.paid),0);
+  $('#sendSum').innerHTML = `<div class="big2">${un.length} new sale${un.length===1?'':'s'}</div><small>${peso(tot)} collected${SALES.length-un.length?` · ${SALES.length-un.length} already sent`:''}</small>`;
+  $('#sendText').value = JSON.stringify(payload());
+  const sold = STOCK.products.filter(p=>soldLocal(p.code)>0).length;
+  $('#stockInfo').innerHTML = `${STOCK.products.length} designs, from Catchow HQ on ${esc(new Date(STOCK.made).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}.<br><small>${sold} designs sold here since then.</small>`;
+}
+$('#devName').addEventListener('input', e=>{ PREFS.device=e.target.value; sv(K.prefs, PREFS); $('#sendText').value = JSON.stringify(payload()); });
+function markSent(){ SALES.forEach(s=>s.sent=true); sv(K.sales,SALES); drawSend(); }
+$('#bCopy').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText(JSON.stringify(payload())); markSent(); toast('Copied. Paste it in Catchow HQ → Log sales → From phones'); }
+  catch(e){ $('#sendText').closest('details').open=true; $('#sendText').select(); toast('Select all the text below and copy it'); }
+});
+const fname = () => `catchow sales ${(PREFS.device||'phone').replace(/[^\w -]+/g,'')} ${today()}.json`;
+const fblob = () => new Blob([JSON.stringify(payload(),null,1)],{type:'application/json'});
+$('#bDownload').addEventListener('click', ()=>{
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(fblob()); a.download=fname(); document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},4000); markSent(); toast('Saved '+fname()+' (in Downloads / Files)'); }
+  catch(e){ toast('Not saved. Try Share or Copy sales.'); }
+});
+$('#bShare').addEventListener('click', async ()=>{
+  const file = new File([fblob()], fname(), {type:'application/json'});
+  if(!(navigator.canShare && navigator.canShare({files:[file]}))){ toast('Sharing files isn\'t supported here. Use Save sales file.'); return; }
+  try{ await navigator.share({files:[file], title:'Catchow sales'}); markSent(); toast('Shared'); }
+  catch(e){ if(e.name!=='AbortError') toast('Not shared. Try Save sales file.'); }
+});
+$('#bClearSent').addEventListener('click', e=>{ const b=e.target; const n=SALES.filter(s=>s.sent).length; if(!n) return toast('Nothing sent yet');
+  if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent=`Tap again to clear ${n} sent sale${n>1?'s':''}`; return; }
+  SALES=SALES.filter(s=>!s.sent); sv(K.sales,SALES); b.dataset.sure=''; b.textContent='Clear sales already sent'; head(); drawSend(); toast('Cleared'); });
+
+document.querySelector('nav').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) show(b.dataset.v); });
+head(); show('sell');
+try{ if(!(navigator.canShare && navigator.canShare({files:[new File(['x'],'x.json',{type:'application/json'})]}))) $('#bShare').classList.add('hide'); }catch(e){ $('#bShare').classList.add('hide'); }
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+}
+</script>
+</body>
+</html>
